@@ -1,0 +1,17 @@
+import { z } from 'zod';
+
+const httpsUrl = z.string().url().refine((value) => new URL(value).protocol === 'https:', 'must use HTTPS');
+
+export const siteConfigSchema = z.object({
+  version: z.literal(1),
+  site: z.object({ id: z.string().regex(/^[a-z0-9][a-z0-9-]*$/), name: z.string().min(1), domain: httpsUrl }),
+  discovery: z.object({
+    sitemap: z.object({ enabled: z.boolean(), urls: z.array(httpsUrl).default([]) }).default({ enabled: true, urls: [] }),
+    include: z.array(z.string()).default([]),
+    exclude: z.array(z.string()).default([]),
+    maxPages: z.number().int().min(1).max(1000).default(50),
+  }).default(() => ({ sitemap: { enabled: true, urls: [] }, include: [], exclude: [], maxPages: 50 })),
+  storage: z.object({ type: z.literal('local'), path: z.string() }).default({ type: 'local', path: '.seo-data' }),
+});
+
+export type SiteConfig = z.infer<typeof siteConfigSchema>;
