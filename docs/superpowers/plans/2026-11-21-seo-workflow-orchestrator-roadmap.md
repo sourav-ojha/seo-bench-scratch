@@ -45,7 +45,7 @@
 
 ### ADRs required before Phase 1 exits
 
-1. **ADR-001 — package shape:** start as one publishable package with internal modules, not a pnpm monorepo. Revisit only when a second independently versioned consumer exists.
+1. **ADR-001 — package shape:** the PRD proposes a pnpm monorepo; this plan recommends one publishable package with internal modules for the MVP because there is only one CLI consumer. Record the monorepo proposal and this explicit MVP rejection in the ADR. Revisit when a second independently versioned consumer exists.
 2. **ADR-002 — tool contract:** define the adapter lifecycle as `preflight → execute → preserveRaw → normalize`, with no adapter allowed to write normalized or report files directly.
 3. **ADR-003 — storage identity:** use a generated `runId`, immutable `runs/<runId>/raw`, schema-versioned normalized records, and a separate derived history index. Never infer a resolved finding from a non-complete source step.
 4. **ADR-004 — auth and secrets:** use local OAuth authorization-code flow and OS-backed secret storage where available; a service-account mode is a separately documented optional provider only after validating property permissions. Never put tokens in site YAML, manifests, raw exports, or logs.
@@ -64,7 +64,7 @@
 | Phase | Outcome | Exit gate | Explicitly deferred |
 | --- | --- | --- | --- |
 | 0. Discovery and architecture | Tool choices are evidence-backed and the contracts are frozen. | POCs produce real SizeTune output, evaluation docs, ADRs, fixture corpus, and go/no-go decisions for SiteOne and Unlighthouse. | Production workflow and OAuth UI. |
-| 1. Trustworthy foundation | A configured site can be initialized, validated, safely discovered from sitemaps, and stored as an inventory/run. | `seo init`, `seo config validate`, `seo discover` work from fixtures and against SizeTune without credentials. | Internal crawling, audits, GSC, reports. |
+| 1. Trustworthy foundation | A configured site can be initialized, validated, safely discovered from sitemaps and user-provided URL lists, and stored as an inventory/run. | `seo init`, `seo config validate`, and `seo discover` work from fixtures and against SizeTune without credentials. | Internal crawling (defer until after MVP), audits, GSC, reports. |
 | 2. Technical vertical slice | A SiteOne run yields raw evidence plus normalized technical findings. | `seo audit <site> --type technical` writes a complete/partial manifest and deterministic JSON/Markdown/CSV findings. | Performance and search audit paths. |
 | 3. Performance vertical slice | A bounded Unlighthouse run yields labeled mobile/desktop lab results and regressions. | `seo audit <site> --type performance` preserves raw artifacts, records environment/version, and compares only complete matching strategies. | CrUX, thresholds that fail CI. |
 | 4. Search intelligence and first full audit | Read-only GSC data drives explainable opportunity rules and `seo audit <site>` runs the three domains sequentially. | OAuth setup works locally; a full run continues after an optional integration failure and report states coverage/freshness/completeness. | Cannibalization as a conclusive claim, automatic remediation. |
@@ -94,20 +94,21 @@
 
 ## Phase 1 — CLI, configuration, safe discovery, and storage
 
-**Deliverable:** A user can scaffold SizeTune, validate a YAML configuration, discover sitemap/sitemap-index URLs, and inspect a persisted inventory.
+**Deliverable:** A user can scaffold SizeTune, validate a YAML configuration, discover sitemap/sitemap-index and user-provided URL-list URLs, and inspect a persisted inventory. Internal link crawling is explicitly deferred until after MVP; SiteOne's technical audit may follow links as part of its bounded audit, but that output does not replace the core discovery inventory.
 
 **Implementation slices**
 
 1. Bootstrap strict TypeScript/pnpm/Vitest and the Commander entrypoint. Implement stdout/stderr conventions, JSON logging, `--verbose`, `--quiet`, `--dry-run`, and meaningful process exit codes.
 2. Define the Zod-backed site configuration and resolver. Support environment-variable references only for secret-capable integration fields; fail with path-specific validation errors for invalid URL patterns, non-HTTPS production origins, contradictory include/exclude rules, or out-of-range limits.
 3. Implement `LocalRunStore` and atomic manifest writes. A run starts `running`, ends `complete`, `partial`, or `failed`, and records each step's input fingerprint, timing, tool version, outputs, and redacted error.
-4. Implement sitemap and sitemap-index fetching/parsing, URL canonicalization policy, inclusion/exclusion filtering, source aggregation, and inventory persistence. Keep redirects/canonicals as observations, not destructive rewriting.
-5. Publish the sample SizeTune configuration and `seo init`, `seo sites list`, `seo sites show`, `seo config validate`, and `seo discover` help/documentation.
+4. Implement sitemap and sitemap-index fetching/parsing plus user-provided newline-delimited URL lists, URL canonicalization policy, inclusion/exclusion filtering, source aggregation, and inventory persistence. Keep redirects/canonicals as observations, not destructive rewriting.
+5. Publish the sample SizeTune configuration and `seo init`, `seo sites list`, `seo sites show`, `seo config validate`, `seo discover`, `seo tools list`, and `seo tools check` help/documentation. The tools commands report configured integrations, detected versions, availability, and actionable missing-tool guidance without starting an audit.
 
 **Required tests**
 
 - Schema diagnostics, environment-reference redaction, and no-secret serialization.
 - Sitemap cycles, malformed XML, duplicate/relative URLs, encoded URLs, URL-limit behavior, and include/exclude precedence.
+- URL-list parsing, source provenance, duplicate merging, and rejection of off-origin or malformed entries.
 - Atomic storage recovery and a partial discovery run that cannot masquerade as complete.
 
 **Exit criteria**
@@ -136,6 +137,7 @@
 **Exit criteria**
 
 - A real SizeTune technical audit creates a reviewable report with only source-supported findings, plus a manifest that distinguishes tool failure from zero findings.
+- MVP lifecycle support is limited to automatic `new`/`open`/`resolved`/`reopened` transitions derived from comparable complete runs. User-managed `ignored` status and manual lifecycle controls are deferred to post-MVP.
 
 ## Phase 3 — bulk lab performance and comparison
 
@@ -209,7 +211,7 @@
 ## Post-MVP order
 
 1. CrUX field-data adapter with explicit availability windows and a separate `dataKind: "field"` schema.
-2. Issue lifecycle (`open`, `ignored`, `resolved`, `reopened`) and configurable, documented priority scoring after users validate basic reports.
+2. User-managed finding lifecycle controls, including `ignored` and manual reopen/resolve actions, plus configurable, documented priority scoring after users validate basic reports. MVP automatic lifecycle transitions are defined in Phase 2.
 3. External scheduler templates, notifications, and regression policy configuration.
 4. Read-only MCP/agent context that serves the already-stable artifacts; no run-triggering tool in the first iteration.
 5. GitHub Issue/PR checks only after the false-positive and ownership model are agreed.
