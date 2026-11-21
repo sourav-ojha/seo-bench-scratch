@@ -1,0 +1,166 @@
+{
+  "version": 2,
+  "skills": {
+    "autonomous": {
+      "source": "sourav-ojha/agent-skills",
+      "commit": "c25f36f7e4a7892485f4bfb076a3d572231ea185",
+      "sourceType": "github",
+      "skillPath": "skills/autonomous/SKILL.md",
+      "computedHash": "ebb3c9ee354d045b2ed2097e1219227dad200898bdb686296a51bb80d6518f5f"
+    },
+    "brainstorming": {
+      "source": "sourav-ojha/agent-skills",
+      "commit": "c25f36f7e4a7892485f4bfb076a3d572231ea185",
+      "sourceType": "github",
+      "skillPath": "skills/brainstorming/SKILL.md",
+      "computedHash": "210526713f511986763e5f3f8a71062baf11dbd923f225467aeaef0f9a38b56d"
+    },
+    "delivery-orchestrator": {
+      "source": "sourav-ojha/agent-skills",
+      "commit": "c25f36f7e4a7892485f4bfb076a3d572231ea185",
+      "sourceType": "github",
+      "skillPath": "skills/delivery-orchestrator/SKILL.md",
+      "computedHash": "93af90354593eb72f2327b70e82e0abdb2c329c2efc855430c03f41cce51984b"
+    },
+    "executing-plans": {
+      "source": "sourav-ojha/agent-skills",
+      "commit": "c25f36f7e4a7892485f4bfb076a3d572231ea185",
+      "sourceType": "github",
+      "skillPath": "skills/executing-plans/SKILL.md",
+      "computedHash": "4b6694d841ea87005f380aac6d68305e04d388a2e6764c53822e37929eec8ad9"
+    },
+    "experience-audit": {
+      "source": "sourav-ojha/agent-skills",
+      "commit": "c25f36f7e4a7892485f4bfb076a3d572231ea185",
+      "sourceType": "github",
+      "skillPath": "skills/experience-audit/SKILL.md",
+      "computedHash": "050520fe471fb327260671fa01663053372c52554d3ff0331cbc4324f94d020d"
+    },
+    "finishing-a-development-branch": {
+      "source": "sourav-ojha/agent-skills",
+      "commit": "c25f36f7e4a7892485f4bfb076a3d572231ea185",
+      "sourceType": "github",
+      "skillPath": "skills/finishing-a-development-branch/SKILL.md",
+      "computedHash": "7e24d821d45b8f10773edd9f1a4be2fac90eedae4f8fc8e70e34e27e44d3f3c0"
+    },
+    "growth-strategy": {
+      "source": "sourav-ojha/agent-skills",
+      "commit": "c25f36f7e4a7892485f4bfb076a3d572231ea185",
+      "sourceType": "github",
+      "skillPath": "skills/growth-strategy/SKILL.md",
+      "computedHash": "431855718861d4b80be77fe152855f827ea8dac6f868c87328163c4fdd5c5689"
+    },
+    "implementer": {
+      "source": "sourav-ojha/agent-skills",
+      "commit": "c25f36f7e4a7892485f4bfb076a3d572231ea185",
+      "sourceType": "github",
+      "skillPath": "skills/implementer/SKILL.md",
+      "computedHash": "d33603a7a7e3da254d28bb43528f8717c8c413aef690a00a35c0514736824397"
+    },
+    "phased-review": {
+      "source": "sourav-ojha/agent-skills",
+      "commit": "c25f36f7e4a7892485f4bfb076a3d572231ea185",
+      "sourceType": "github",
+      "skillPath": "skills/phased-review/SKILL.md",
+      "computedHash": "83eef8adf03a2b77d2814b272fde88c6082133df73d675f40db8ae18d8572f1e"
+    },
+    "pr-review": {
+      "source": "sourav-ojha/agent-skills",
+      "commit": "c25f36f7e4a7892485f4bfb076a3d572231ea185",
+      "sourceType": "github",
+      "skillPath": "skills/pr-review/SKILL.md",
+      "computedHash": "5e3d27e4e18127febfbb3df05790867f8c40d0a10593c63f4ad9d87515fbab57"
+    },
+    "pr-review-orchestrator": {
+      "source": "sourav-ojha/agent-skills",
+      "commit": "c25f36f7e4a7892485f4bfb076a3d572231ea185",
+      "sourceType": "github",
+      "skillPath": "skills/pr-review-orchestrator/SKILL.md",
+      "computedHash": "4cbb02f3e749e6fda61620e7153cbf92b7d8095a2c91997f32bd58d323673210"
+    },
+    "product-intelligence": {
+      "source": "sourav-ojha/agent-skills",
+      "commit": "c25f36f7e4a7892485f4bfb076a3d572231ea185",
+      "sourceType": "github",
+      "skillPath": "skills/product-intelligence/SKILL.md",
+      "computedHash": "97fa6ca3df46943354cb0a3af52847a5bde6cf38f2e1c27581d742b85c42bd8d"
+    },
+    "receiving-code-review": {
+      "source": "sourav-ojha/agent-skills",
+      "commit": "c25f36f7e4a7892485f4bfb076a3d572231ea185",
+      "sourceType": "github",
+      "skillPath": "skills/receiving-code-review/SKILL.md",
+      "computedHash": "528d336858d6f7d22cfcb887a249409ce682cb7d37a939cb15a82f2576a35876"
+    },
+    "requesting-code-review": {
+      "source": "sourav-ojha/agent-skills",
+      "commit": "c25f36f7e4a7892485f4bfb076a3d572231ea185",
+      "sourceType": "github",
+      "skillPath": "skills/requesting-code-review/SKILL.md",
+      "computedHash": "32bcc25e8c3315d0150f646ee0067c9d4bfbc7719c34012db9c202e17cce8a14"
+    },
+    "retro": {
+      "source": "sourav-ojha/agent-skills",
+      "commit": "c25f36f7e4a7892485f4bfb076a3d572231ea185",
+      "sourceType": "github",
+      "skillPath": "skills/retro/SKILL.md",
+      "computedHash": "8c0501c838756f5d0ea623cd9e4568b268ed9983eb332918201f11d9ae149aaa"
+    },
+    "skill-insights": {
+      "source": "sourav-ojha/agent-skills",
+      "commit": "c25f36f7e4a7892485f4bfb076a3d572231ea185",
+      "sourceType": "github",
+      "skillPath": "skills/skill-insights/SKILL.md",
+      "computedHash": "59c2f695c1409fd629381e6a3f2daf0a4d70cc5bd17abc63a3b75c2bf3c50194"
+    },
+    "subagent-driven-development": {
+      "source": "sourav-ojha/agent-skills",
+      "commit": "c25f36f7e4a7892485f4bfb076a3d572231ea185",
+      "sourceType": "github",
+      "skillPath": "skills/subagent-driven-development/SKILL.md",
+      "computedHash": "c820621e352bbf1762d2a29c1d17d88754b223d2e3f10277f121ff0caede24ad"
+    },
+    "systematic-debugging": {
+      "source": "sourav-ojha/agent-skills",
+      "commit": "c25f36f7e4a7892485f4bfb076a3d572231ea185",
+      "sourceType": "github",
+      "skillPath": "skills/systematic-debugging/SKILL.md",
+      "computedHash": "2eb62b6e8a412d6ce3d17ea3aac88f29a31d992fb9a2ff70b0d401efd6d24cdd"
+    },
+    "test-driven-development": {
+      "source": "sourav-ojha/agent-skills",
+      "commit": "c25f36f7e4a7892485f4bfb076a3d572231ea185",
+      "sourceType": "github",
+      "skillPath": "skills/test-driven-development/SKILL.md",
+      "computedHash": "82cbe6600e8b195f2e642e8db16ee20a71b4f819a07410ab1a0e0d280a29b4c2"
+    },
+    "using-git-worktrees": {
+      "source": "sourav-ojha/agent-skills",
+      "commit": "c25f36f7e4a7892485f4bfb076a3d572231ea185",
+      "sourceType": "github",
+      "skillPath": "skills/using-git-worktrees/SKILL.md",
+      "computedHash": "b69324cb5e5ba5b846fc2ae2811616008dc6f19858245100e472713190d4c9e4"
+    },
+    "using-superpowers": {
+      "source": "sourav-ojha/agent-skills",
+      "commit": "c25f36f7e4a7892485f4bfb076a3d572231ea185",
+      "sourceType": "github",
+      "skillPath": "skills/using-superpowers/SKILL.md",
+      "computedHash": "9858622b532b62f7d1f8a5bd75908ce50d3eedd1e77401fa36284edeee7b8353"
+    },
+    "verification-before-completion": {
+      "source": "sourav-ojha/agent-skills",
+      "commit": "c25f36f7e4a7892485f4bfb076a3d572231ea185",
+      "sourceType": "github",
+      "skillPath": "skills/verification-before-completion/SKILL.md",
+      "computedHash": "09b0e3a4689c1c38a3b8fc6ef57a1d4165aa33c0013d546dbde9dd348941a319"
+    },
+    "writing-plans": {
+      "source": "sourav-ojha/agent-skills",
+      "commit": "c25f36f7e4a7892485f4bfb076a3d572231ea185",
+      "sourceType": "github",
+      "skillPath": "skills/writing-plans/SKILL.md",
+      "computedHash": "c52e6d25bfff3894f249b62ac6dbb35f2f19991e7efb2056f90bc4ef361926ae"
+    }
+  }
+}
