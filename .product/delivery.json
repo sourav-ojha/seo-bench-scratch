@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "github": { "account": "sourav-ojha", "host": "github.com" },
+  "base": "main",
+  "branch_prefix": "feat/",
+  "features_dir": ".product/features",
+  "protected_branches": ["main", "master", "prod", "production", "release/*"],
+  "autonomy": { "level": "L1" },
+  "merge": { "allow_tier3": true },
+  "budgets": { "feature": { "tokens": 3000000, "turns": 400 } },
+  "checks": {
+    "required": ["unit-tests", "build"],
+    "ignored": ["e2e", "e2e-*"],
+    "allow_without_ci": true
+  },
+  "local_checks": [
+    { "name": "unit tests", "command": ["npm", "test"], "timeout_s": 900 }
+  ],
+  "hold_paths": ["migrations/", "infra/"],
+  "limits": { "max_fix_rounds": 2, "max_failures": 2, "ci_budget_s": 1800 },
+  "implementer_notes": "No e2e infrastructure here: unit and integration tests only.",
+  "app": {
+    "setup": ["npm", "ci"],
+    "start": ["npm", "run", "dev"],
+    "stop": null,
+    "base_url": "http://localhost:3000",
+    "ready": { "url": "http://localhost:3000/health", "timeout_s": 120 },
+    "logs_dir": ".logs",
+    "seed": null,
+    "env_example": ".env.example"
+  },
+  "tests": { "setup": null, "all": ["npm", "test"], "timeout_s": 900 }
+}

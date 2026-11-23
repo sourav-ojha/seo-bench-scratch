@@ -1,0 +1,14 @@
+version: 1
+site:
+  id: vulncon
+  name: Vulncon
+  domain: https://vulncon.in
+discovery:
+  sitemap:
+    enabled: true
+    urls:
+      - https://vulncon.in/sitemap.xml
+  maxPages: 50
+storage:
+  type: local
+  path: .seo-data

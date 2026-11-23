@@ -1,0 +1,17 @@
+version: 1
+site:
+  id: sizetune
+  name: SizeTune Production
+  domain: https://sizetune.com
+discovery:
+  sitemap:
+    enabled: true
+    urls:
+      - https://sizetune.com/sitemap-0.xml
+  exclude:
+    - https://sizetune.com/admin/**
+    - https://sizetune.com/api/**
+  maxPages: 50
+storage:
+  type: local
+  path: .seo-data
