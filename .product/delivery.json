@@ -1,33 +1,83 @@
 {
   "version": 1,
-  "github": { "account": "sourav-ojha", "host": "github.com" },
+  "github": {
+    "account": "sourav-ojha",
+    "host": "github.com"
+  },
   "base": "main",
   "branch_prefix": "feat/",
   "features_dir": ".product/features",
-  "protected_branches": ["main", "master", "prod", "production", "release/*"],
-  "autonomy": { "level": "L1" },
-  "merge": { "allow_tier3": true },
-  "budgets": { "feature": { "tokens": 3000000, "turns": 400 } },
+  "protected_branches": [
+    "main",
+    "master",
+    "prod",
+    "production",
+    "release/*"
+  ],
+  "merge": {
+    "mode": "merge",
+    "allow_tier3": true
+  },
+  "autonomy": {
+    "level": "L1"
+  },
+  "budgets": {
+    "feature": {
+      "tokens": 3000000,
+      "turns": 400
+    }
+  },
   "checks": {
-    "required": ["unit-tests", "build"],
-    "ignored": ["e2e", "e2e-*"],
+    "required": [],
+    "ignored": [],
     "allow_without_ci": true
   },
-  "local_checks": [
-    { "name": "unit tests", "command": ["npm", "test"], "timeout_s": 900 }
+  "local_checks": [],
+  "hold_paths": [
+    "src/search/credentials/**"
   ],
-  "hold_paths": ["migrations/", "infra/"],
-  "limits": { "max_fix_rounds": 2, "max_failures": 2, "ci_budget_s": 1800 },
-  "implementer_notes": "No e2e infrastructure here: unit and integration tests only.",
-  "app": {
-    "setup": ["npm", "ci"],
-    "start": ["npm", "run", "dev"],
-    "stop": null,
-    "base_url": "http://localhost:3000",
-    "ready": { "url": "http://localhost:3000/health", "timeout_s": 120 },
-    "logs_dir": ".logs",
-    "seed": null,
-    "env_example": ".env.example"
+  "limits": {
+    "max_fix_rounds": 2,
+    "max_failures": 2,
+    "ci_budget_s": 1800
   },
-  "tests": { "setup": null, "all": ["npm", "test"], "timeout_s": 900 }
+  "implementer_notes": "Unit, integration, and CLI tests are present across tests/**/*.test.ts. All test kinds run via 'pnpm test' (vitest run tests). Typecheck via 'pnpm run build' (tsc -p tsconfig.json). No separate browser or external e2e suite.",
+  "app": {
+    "setup": ["pnpm", "install", "--frozen-lockfile"],
+    "start": null,
+    "stop": null,
+    "base_url": null,
+    "ready": null,
+    "logs_dir": null,
+    "seed": null,
+    "env_example": null
+  },
+  "tests": {
+    "setup": ["pnpm", "install", "--frozen-lockfile"],
+    "all": ["pnpm", "test"],
+    "timeout_s": 900
+  },
+  "readiness": {
+    "min_level": 4,
+    "max_age_days": 14
+  },
+  "verification": {
+    "required": true,
+    "scenario_approval": "auto",
+    "session_timeout_s": {
+      "builder": 1800,
+      "author": 900
+    },
+    "max_turns": {
+      "builder": 200,
+      "author": 40
+    },
+    "model": {
+      "builder": null,
+      "author": null
+    },
+    "test_globs": [
+      "tests/**/*.test.ts"
+    ]
+  }
 }

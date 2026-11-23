@@ -2,7 +2,7 @@
 type: feature-spec
 id: FEATURE-001
 title: Phase 5 MVP Hardening, Retention Pruning, and CI Automation
-status: draft
+status: ready
 origin: intake
 risk: elevated
 depends_on:
@@ -112,3 +112,4 @@ Non-goals:
 
 | Date | Action | By | Note | Content hash |
 |------|--------|----|------|--------------|
+| 2026-11-23 | approve | sourav-ojha | I approve FEATURE-001 | sha256:2bb134905c0d49788de4a927080c509e464734577d53e576a1389895d6d87258 |
