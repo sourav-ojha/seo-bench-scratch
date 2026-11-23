@@ -26,6 +26,11 @@ import {
 } from '../reporting/consolidated-reports.js';
 import { renderCsvReport } from '../technical/reports.js';
 
+export interface WorkflowReporter {
+  onProgress?: (step: 'discover' | 'technical' | 'performance' | 'search', message: string) => void;
+  onLog?: (source: 'siteone' | 'unlighthouse' | 'search' | 'discovery', chunk: string) => void;
+}
+
 export interface WorkflowCustomRunners {
   discoveryFn?: (site: SiteConfig, urlListPath?: string) => Promise<string[]>;
   technicalFn?: (site: SiteConfig, urls: string[], runPath: string) => Promise<{ status: 'complete' | 'partial'; findings: TechnicalFinding[] }>;
@@ -52,7 +57,8 @@ function formatDate(date: Date): string {
 export async function runAuditWorkflow(
   site: SiteConfig,
   customRunners?: WorkflowCustomRunners,
-  urlListPath?: string
+  urlListPath?: string,
+  reporter?: WorkflowReporter
 ): Promise<WorkflowResult> {
   const store = new LocalRunStore(site.storage.path);
   const run = await store.start(site.site.id);
@@ -68,6 +74,7 @@ export async function runAuditWorkflow(
 
   // Step 1: Discovery
   let urls: string[] = [];
+  reporter?.onProgress?.('discover', `[1/4] Discovering in-scope URLs for ${site.site.id}...`);
   try {
     if (customRunners?.discoveryFn) {
       urls = await customRunners.discoveryFn(site, urlListPath);
@@ -86,11 +93,13 @@ export async function runAuditWorkflow(
 
     await store.writeInventory(run, urls.map((u) => ({ url: u, sources: ['workflow'] })));
     steps.push({ name: 'discover', status: 'complete', itemCount: urls.length });
+    reporter?.onProgress?.('discover', `✔ Discovered ${urls.length} URLs (run: ${run.manifest.runId})`);
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
     steps.push({ name: 'discover', status: 'failed', error: message });
     incompleteDomains.push('discover');
     errors.discover = message;
+    reporter?.onProgress?.('discover', `✖ Discovery failed: ${message}`);
     await store.finish(run, 'failed', steps);
     return {
       runId: run.manifest.runId,
@@ -106,10 +115,13 @@ export async function runAuditWorkflow(
 
   // Step 2: Technical SEO
   if (site.audits?.technical !== false && site.integrations?.siteone?.enabled !== false) {
+    reporter?.onProgress?.('technical', '[2/4] Running SiteOne technical crawl...');
     try {
+      let technicalStatus: 'complete' | 'partial' = 'complete';
       if (customRunners?.technicalFn) {
         const res = await customRunners.technicalFn(site, urls, run.path);
         technicalFindings = res.findings;
+        technicalStatus = res.status;
         steps.push({ name: 'technical', status: res.status, itemCount: technicalFindings.length });
         if (res.status === 'partial') incompleteDomains.push('technical');
       } else {
@@ -118,6 +130,7 @@ export async function runAuditWorkflow(
           urls,
           outputDir: run.path,
           maxVisitedUrls: Math.min(1000, Math.max(urls.length, site.discovery.maxPages * 20)),
+          onLog: reporter?.onLog ? (chunk) => reporter.onLog!('siteone', chunk) : undefined,
         });
         const normalized = normalizeSiteOneReport(toolResult.report, site.site.domain, join('runs', run.manifest.runId, 'raw', 'siteone.json'));
         const previous = await readFindings(site);
@@ -126,13 +139,20 @@ export async function runAuditWorkflow(
       }
       await store.writeArtifact(run, 'technical-findings.json', { schemaVersion: 1, findings: technicalFindings });
       await store.writeFindings(site.site.id, technicalFindings);
+      if (technicalStatus === 'partial') {
+        reporter?.onProgress?.('technical', `⚠ SiteOne crawl completed with partial results (${technicalFindings.length} findings)`);
+      } else {
+        reporter?.onProgress?.('technical', `✔ SiteOne crawl completed (${technicalFindings.length} findings)`);
+      }
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       steps.push({ name: 'technical', status: 'failed', error: message });
       incompleteDomains.push('technical');
       errors.technical = message;
+      reporter?.onProgress?.('technical', `✖ SiteOne crawl failed: ${message}`);
     }
   } else {
+    reporter?.onProgress?.('technical', 'Skipping SiteOne technical crawl (disabled)');
     steps.push({ name: 'technical', status: 'skipped' });
   }
 
@@ -145,10 +165,13 @@ export async function runAuditWorkflow(
         ? 'desktop'
         : 'mobile';
     let perfConfigFingerprint = `${perfStrategy}-${site.discovery.maxPages}`;
+    reporter?.onProgress?.('performance', `[3/4] Running Unlighthouse performance audit (${perfStrategy})...`);
     try {
+      let perfStatus: 'complete' | 'partial' = 'complete';
       if (customRunners?.performanceFn) {
         const res = await customRunners.performanceFn(site, urls, run.path);
         performanceRecords = res.metrics;
+        perfStatus = res.status;
         steps.push({ name: 'performance', status: res.status, itemCount: performanceRecords.length });
         if (res.status === 'partial') incompleteDomains.push('performance');
       } else {
@@ -158,6 +181,7 @@ export async function runAuditWorkflow(
           outputDir: run.path,
           strategy: perfStrategy,
           maxRoutes: site.discovery.maxPages,
+          onLog: reporter?.onLog ? (chunk) => reporter.onLog!('unlighthouse', chunk) : undefined,
         });
         perfConfigFingerprint = result.configFingerprint;
         const jsonFiles = result.artifacts.filter((f) => /(^|\/)lighthouse\.json$/.test(f));
@@ -165,12 +189,15 @@ export async function runAuditWorkflow(
           const rawReports = await Promise.all(jsonFiles.map(async (file) => JSON.parse(await readFile(join(result.rawDir, file), 'utf8')) as unknown));
           const firstReport = rawReports[0] as Record<string, unknown>;
           performanceRecords = normalizeLabReport(rawReports, perfStrategy, { unlighthouse: result.toolVersion, lighthouse: typeof firstReport?.lighthouseVersion === 'string' ? firstReport.lighthouseVersion : null }, result.sampleCount, result.selectedSample);
-          steps.push({ name: 'performance', status: 'complete', itemCount: performanceRecords.length });
+          const audited = new Set(performanceRecords.map((r) => r.url));
+          const complete = result.requestedUrls.every((url) => audited.has(url));
+          perfStatus = complete ? 'complete' : 'partial';
+          if (!complete) incompleteDomains.push('performance');
+          steps.push({ name: 'performance', status: perfStatus, itemCount: performanceRecords.length });
         } else {
           throw new Error('Unlighthouse produced no report artifacts');
         }
       }
-      const perfStatus = steps.find((s) => s.name === 'performance')?.status === 'complete' ? 'complete' : 'partial';
       await store.writeArtifact(run, 'performance.json', {
         schemaVersion: 1,
         runId: run.manifest.runId,
@@ -179,23 +206,33 @@ export async function runAuditWorkflow(
         configFingerprint: perfConfigFingerprint,
         metrics: performanceRecords,
       });
+      if (perfStatus === 'partial') {
+        reporter?.onProgress?.('performance', `⚠ Unlighthouse audit completed with partial results (${performanceRecords.length} routes)`);
+      } else {
+        reporter?.onProgress?.('performance', `✔ Unlighthouse audit completed (${performanceRecords.length} routes)`);
+      }
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       steps.push({ name: 'performance', status: 'failed', error: message });
       incompleteDomains.push('performance');
       errors.performance = message;
+      reporter?.onProgress?.('performance', `✖ Unlighthouse audit failed: ${message}`);
     }
   } else {
+    reporter?.onProgress?.('performance', 'Skipping Unlighthouse performance audit (disabled)');
     steps.push({ name: 'performance', status: 'skipped' });
   }
 
   // Step 4: Search Console & Deterministic Opportunities
   if (site.audits?.searchPerformance !== false && site.integrations?.searchConsole?.enabled) {
+    reporter?.onProgress?.('search', '[4/4] Evaluating Search Console opportunities...');
     try {
+      let searchStatus: 'complete' | 'partial' = 'complete';
       if (customRunners?.searchFn) {
         const res = await customRunners.searchFn(site, urls, run.path);
         searchSnapshot = res.snapshot;
         opportunities = res.opportunities;
+        searchStatus = res.status;
         steps.push({ name: 'search', status: res.status, itemCount: opportunities.length });
         if (res.status === 'partial') incompleteDomains.push('search');
       } else {
@@ -277,13 +314,20 @@ export async function runAuditWorkflow(
         await store.writeArtifact(run, 'search.json', searchSnapshot);
       }
       await store.writeArtifact(run, 'opportunities.json', opportunities);
+      if (searchStatus === 'partial') {
+        reporter?.onProgress?.('search', `⚠ Search opportunities evaluated with partial results (${opportunities.length} opportunities)`);
+      } else {
+        reporter?.onProgress?.('search', `✔ Search opportunities evaluated (${opportunities.length} opportunities)`);
+      }
     } catch (err) {
       const message = redactTokens(err instanceof Error ? err.message : String(err));
       steps.push({ name: 'search', status: 'failed', error: message });
       incompleteDomains.push('search');
       errors.search = message;
+      reporter?.onProgress?.('search', `✖ Search Console evaluation failed: ${message}`);
     }
   } else {
+    reporter?.onProgress?.('search', 'Skipping Search Console evaluation (disabled)');
     steps.push({ name: 'search', status: 'skipped' });
   }
 

@@ -4,6 +4,7 @@ import { join, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { afterEach, describe, expect, it } from 'vitest';
 import { stringify } from 'yaml';
+import { createStreamLineBuffer } from '../src/cli.js';
 
 const workdirs: string[] = [];
 const cliPath = resolve('src/cli.ts');
@@ -252,5 +253,138 @@ describe('CLI site commands', () => {
     const invalidKeep = spawnSync(process.execPath, [tsxPath, cliPath, 'prune', 'sizetune', '--keep', 'abc'], { cwd: result.cwd, encoding: 'utf8' });
     expect(invalidKeep.status).toBe(2);
     expect(invalidKeep.stderr).toContain('Validation error: --keep must be a non-negative integer.');
+  });
+
+  it('outputs audit progress milestones by default and streams tool logs when --verbose or -v is enabled', async () => {
+    const result = await runInTemp();
+    await mkdir(join(result.cwd, 'sites'));
+    await writeFile(join(result.cwd, 'sites', 'sample.yaml'), stringify({
+      version: 1,
+      site: { id: 'sample', name: 'Sample', domain: 'https://sample.test/' },
+      discovery: { sitemap: { enabled: false, urls: [] }, maxPages: 2 },
+      storage: { type: 'local', path: '.seo-data' },
+      audits: { technical: true, performance: true, searchPerformance: false },
+      integrations: { siteone: { enabled: true }, unlighthouse: { enabled: true, strategy: ['mobile'] } },
+    }));
+    const urlList = join(result.cwd, 'urls.txt');
+    await writeFile(urlList, 'https://sample.test/\n');
+
+    const fakeSiteone = join(result.cwd, 'fake-siteone');
+    await writeFile(fakeSiteone, `#!/usr/bin/env node\nif (process.argv.includes('--version')) { console.log('SiteOne 9.1'); } else { console.log('crawling sample.test'); const out = process.argv.find((arg) => arg.startsWith('--output-json-file=')).split('=')[1]; require('fs').writeFileSync(out, JSON.stringify({ crawler: { version: '9.1' }, results: [{ url: 'https://sample.test/', status: '200' }], summary: { items: [] }, tables: {} })); }\n`);
+    await chmod(fakeSiteone, 0o700);
+
+    const fakeUnlighthouse = join(result.cwd, 'fake-unlighthouse-ci.mjs');
+    await writeFile(fakeUnlighthouse, `#!/usr/bin/env node\nimport fs from 'node:fs'; import path from 'node:path'; console.log('auditing performance route'); const a=process.argv.slice(2); const out=a[a.indexOf('--output-path')+1]; const site=a[a.indexOf('--site')+1]; const route=a[a.indexOf('--urls')+1].split(',')[0]; const dir=path.join(out,new URL(site).host,'run','reports'); fs.mkdirSync(dir,{recursive:true}); fs.writeFileSync(path.join(out,'ci-result.json'),JSON.stringify([{path:route,performance:0.9}])); fs.writeFileSync(path.join(dir,'lighthouse.json'),JSON.stringify({requestedUrl:new URL(route,site).href,lighthouseVersion:'13.6.0',categories:{performance:{score:0.9}},audits:{'largest-contentful-paint':{numericValue:1200}}}));\n`);
+    await chmod(fakeUnlighthouse, 0o700);
+
+    const env = { ...process.env, SITEONE_CRAWLER_BIN: fakeSiteone, UNLIGHTHOUSE_CI_BIN: fakeUnlighthouse };
+
+    // 1. Default run (no --verbose)
+    const defaultRun = spawnSync(process.execPath, [tsxPath, cliPath, 'audit', 'sample', '--url-list', urlList], { cwd: result.cwd, encoding: 'utf8', env });
+    expect(defaultRun.status).toBe(0);
+    expect(defaultRun.stdout).toContain('[1/4] Discovering in-scope URLs for sample...');
+    expect(defaultRun.stdout).toContain('[2/4] Running SiteOne technical crawl...');
+    expect(defaultRun.stdout).toContain('[3/4] Running Unlighthouse performance audit (mobile)...');
+    expect(defaultRun.stdout).toContain('Audit complete.');
+    // Should NOT contain tool streaming prefixes or lines
+    expect(defaultRun.stdout).not.toContain('[siteone]');
+    expect(defaultRun.stdout).not.toContain('crawling sample.test');
+    expect(defaultRun.stdout).not.toContain('[unlighthouse]');
+    expect(defaultRun.stdout).not.toContain('auditing performance route');
+
+    // 2. Verbose run with --verbose
+    const verboseRun = spawnSync(process.execPath, [tsxPath, cliPath, 'audit', 'sample', '--url-list', urlList, '--verbose'], { cwd: result.cwd, encoding: 'utf8', env });
+    expect(verboseRun.status).toBe(0);
+    expect(verboseRun.stdout).toContain('[1/4] Discovering in-scope URLs for sample...');
+    expect(verboseRun.stdout).toContain('[2/4] Running SiteOne technical crawl...');
+    expect(verboseRun.stdout).toContain('[siteone] crawling sample.test');
+    expect(verboseRun.stdout).toContain('[3/4] Running Unlighthouse performance audit (mobile)...');
+    expect(verboseRun.stdout).toContain('[unlighthouse] auditing performance route');
+    expect(verboseRun.stdout).toContain('Audit complete.');
+
+    // 3. Verbose run with -v
+    const shortVerboseRun = spawnSync(process.execPath, [tsxPath, cliPath, 'audit', 'sample', '--url-list', urlList, '-v'], { cwd: result.cwd, encoding: 'utf8', env });
+    expect(shortVerboseRun.status).toBe(0);
+    expect(shortVerboseRun.stdout).toContain('[siteone] crawling sample.test');
+    expect(shortVerboseRun.stdout).toContain('[unlighthouse] auditing performance route');
+
+    // 4. Verbose run for specific typed audits (--type technical -v and --type performance -v)
+    const techVerbose = spawnSync(process.execPath, [tsxPath, cliPath, 'audit', 'sample', '--type', 'technical', '--url-list', urlList, '-v'], { cwd: result.cwd, encoding: 'utf8', env });
+    expect(techVerbose.status).toBe(0);
+    expect(techVerbose.stdout).toContain('[1/2] Discovering in-scope URLs for sample...');
+    expect(techVerbose.stdout).toContain('[2/2] Running SiteOne technical crawl...');
+    expect(techVerbose.stdout).toContain('[siteone] crawling sample.test');
+    expect(techVerbose.stdout).toContain('Audit complete.');
+
+    const perfVerbose = spawnSync(process.execPath, [tsxPath, cliPath, 'audit', 'sample', '--type', 'performance', '--url-list', urlList, '-v'], { cwd: result.cwd, encoding: 'utf8', env });
+    expect(perfVerbose.status).toBe(0);
+    expect(perfVerbose.stdout).toContain('[1/2] Discovering in-scope URLs for sample...');
+    expect(perfVerbose.stdout).toContain('[2/2] Running Unlighthouse performance audit (mobile)...');
+    expect(perfVerbose.stdout).toContain('[unlighthouse] auditing performance route');
+    expect(perfVerbose.stdout).toContain('Performance audit complete.');
+  });
+
+  describe('createStreamLineBuffer', () => {
+    it('buffers partial chunks and emits on complete lines', () => {
+      const lines: string[] = [];
+      const buffer = createStreamLineBuffer((line) => lines.push(line));
+
+      buffer.feed('hel');
+      expect(lines).toEqual([]);
+
+      buffer.feed('lo ');
+      expect(lines).toEqual([]);
+
+      buffer.feed('world\n');
+      expect(lines).toEqual(['hello world']);
+
+      buffer.feed('second line\nthird line\n');
+      expect(lines).toEqual(['hello world', 'second line', 'third line']);
+    });
+
+    it('cleanly handles standalone carriage returns (progress spinners) without leaving \\r in lines', () => {
+      const lines: string[] = [];
+      const buffer = createStreamLineBuffer((line) => lines.push(line));
+
+      buffer.feed('Scanning route 1\rScanning route 2\rScanning route 3\n');
+      expect(lines).toEqual(['Scanning route 1', 'Scanning route 2', 'Scanning route 3']);
+      for (const line of lines) {
+        expect(line).not.toContain('\r');
+      }
+    });
+
+    it('handles CRLF without emitting extra empty lines', () => {
+      const lines: string[] = [];
+      const buffer = createStreamLineBuffer((line) => lines.push(line));
+
+      buffer.feed('line 1\r\nline 2\r\n');
+      expect(lines).toEqual(['line 1', 'line 2']);
+    });
+
+    it('handles CRLF split across chunk boundary', () => {
+      const lines: string[] = [];
+      const buffer = createStreamLineBuffer((line) => lines.push(line));
+
+      buffer.feed('first\r');
+      expect(lines).toEqual(['first']);
+
+      buffer.feed('\nsecond\n');
+      expect(lines).toEqual(['first', 'second']);
+    });
+
+    it('flushes trailing partial content on flush()', () => {
+      const lines: string[] = [];
+      const buffer = createStreamLineBuffer((line) => lines.push(line));
+
+      buffer.feed('in-progress work...');
+      expect(lines).toEqual([]);
+
+      buffer.flush();
+      expect(lines).toEqual(['in-progress work...']);
+
+      // Subsequent flush does not duplicate
+      buffer.flush();
+      expect(lines).toEqual(['in-progress work...']);
+    });
   });
 });
