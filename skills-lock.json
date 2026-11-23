@@ -17,10 +17,10 @@
     },
     "delivery-orchestrator": {
       "source": "sourav-ojha/agent-skills",
-      "commit": "c25f36f7e4a7892485f4bfb076a3d572231ea185",
+      "commit": "4547f1afeb485ad058686f32101fcac730d22780",
       "sourceType": "github",
       "skillPath": "skills/delivery-orchestrator/SKILL.md",
-      "computedHash": "93af90354593eb72f2327b70e82e0abdb2c329c2efc855430c03f41cce51984b"
+      "computedHash": "a0369fa90a85bac9059dc20b03fc3477b86c66646905299000e750a1b253b0a7"
     },
     "executing-plans": {
       "source": "sourav-ojha/agent-skills",
@@ -115,10 +115,10 @@
     },
     "skill-insights": {
       "source": "sourav-ojha/agent-skills",
-      "commit": "c25f36f7e4a7892485f4bfb076a3d572231ea185",
+      "commit": "b12342c21c4ce00de494089c24fce249c36beabc",
       "sourceType": "github",
       "skillPath": "skills/skill-insights/SKILL.md",
-      "computedHash": "59c2f695c1409fd629381e6a3f2daf0a4d70cc5bd17abc63a3b75c2bf3c50194"
+      "computedHash": "3dea8db8d6dcae096250f33cda381915d65d82d25d6aba9265442b22ceaafd00"
     },
     "subagent-driven-development": {
       "source": "sourav-ojha/agent-skills",
