@@ -2,7 +2,7 @@
 type: feature-spec
 id: FEATURE-008
 title: About command prints version and runtime
-status: draft
+status: ready
 origin: intake
 risk: low
 depends_on:
@@ -81,3 +81,4 @@ Prints only the package name and the version strings. Runs in well under a secon
 
 | Date | Action | By | Note | Content hash |
 |------|--------|----|------|--------------|
+| 2026-11-25 | approve | sourav-ojha | Approve and run | sha256:e3807d2a2859a922d3393255e32b39084811e5be6be0436d1838ce5a4725a14e |
