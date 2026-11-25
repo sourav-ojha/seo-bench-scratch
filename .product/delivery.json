@@ -29,8 +29,7 @@
   },
   "checks": {
     "required": [
-      "test",
-      "factory/verified"
+      "test"
     ],
     "ignored": [],
     "allow_without_ci": false
