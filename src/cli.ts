@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 import { Command } from 'commander';
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
+import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { stringify, parse } from 'yaml';
 import { siteConfigSchema, type SiteConfig } from './config/schema.js';
 import { discoverFromSitemaps } from './discovery/sitemap.js';
@@ -403,6 +405,28 @@ cli.command('prune <site>')
       await handlePruneCommand(site, options);
     } catch (error) {
       console.error(error instanceof Error ? error.message : String(error));
+      process.exitCode = 1;
+    }
+  });
+cli.command('about')
+  .description('Print the orchestrator name, version and Node.js runtime')
+  .option('--json', 'print as a JSON object')
+  .action((options: { json?: boolean }) => {
+    try {
+      let directory = dirname(fileURLToPath(import.meta.url));
+      let pkg: { name: string; version: string } | undefined;
+      while (!pkg) {
+        try { pkg = JSON.parse(readFileSync(join(directory, 'package.json'), 'utf8')); } catch (error) {
+          const parent = dirname(directory);
+          if (parent === directory) throw error;
+          directory = parent;
+        }
+      }
+      const info = { name: pkg.name, version: pkg.version, node: process.version };
+      if (options.json) console.log(JSON.stringify(info));
+      else for (const [key, value] of Object.entries(info)) console.log(`${key}: ${value}`);
+    } catch (error) {
+      console.error(`error: ${error instanceof Error ? error.message : String(error)}`);
       process.exitCode = 1;
     }
   });

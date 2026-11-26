@@ -1,4 +1,5 @@
 import { chmod, mkdtemp, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -386,5 +387,29 @@ describe('CLI site commands', () => {
       buffer.flush();
       expect(lines).toEqual(['in-progress work...']);
     });
+  });
+});
+
+describe('CLI about command', () => {
+  const pkg = JSON.parse(readFileSync(resolve('package.json'), 'utf8')) as { name: string; version: string };
+
+  it('prints name, version and node as key: value lines (AC-1, AC-3)', async () => {
+    const result = await runInTemp('about');
+    expect(result.status).toBe(0);
+    expect(result.stdout.split('\n').filter(Boolean)).toEqual([`name: ${pkg.name}`, `version: ${pkg.version}`, `node: ${process.version}`]);
+    expect(pkg.name).toBe('seo-workflow-orchestrator');
+  });
+
+  it('prints the same values as one JSON object with --json (AC-2)', async () => {
+    const result = await runInTemp('about', '--json');
+    expect(result.status).toBe(0);
+    expect(JSON.parse(result.stdout)).toEqual({ name: pkg.name, version: pkg.version, node: process.version });
+  });
+
+  it('rejects unknown options without printing version lines (EC-1)', async () => {
+    const result = await runInTemp('about', '--bogus');
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain('unknown option');
+    expect(result.stdout).not.toContain('version:');
   });
 });
