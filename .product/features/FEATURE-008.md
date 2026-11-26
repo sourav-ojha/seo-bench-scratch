@@ -2,11 +2,11 @@
 type: feature-spec
 id: FEATURE-008
 title: About command prints version and runtime
-status: ready
+status: implemented
 origin: intake
 risk: low
 depends_on:
-delivery: none
+delivery: complete
 source_sha: none
 ---
 
@@ -82,3 +82,8 @@ Prints only the package name and the version strings. Runs in well under a secon
 | Date | Action | By | Note | Content hash |
 |------|--------|----|------|--------------|
 | 2026-11-25 | approve | sourav-ojha | Approve and run | sha256:e3807d2a2859a922d3393255e32b39084811e5be6be0436d1838ce5a4725a14e |
+
+## Delivery log
+| Date | Branch / PR | Delivered | Pending (code) | Pending (non-code) | Notes |
+|---|---|---|---|---|---|
+| 2026-11-26 | feat/feature-008-about-command-prints-version-and-runtime (commit 822b71f) | AC-1, AC-2, AC-3 | none | none | ER-1 (unreadable package.json) implemented but not covered by an automated test |
