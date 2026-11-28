@@ -56,9 +56,11 @@ Non-goals: network calls, update checks, changes to the existing `--version` fla
 
 - ER-1: `package.json` cannot be read -> the command prints an `error:` line on stderr and exits with a non-zero status
 
-## HTTP contract
+## CLI contract
 
-<!-- Optional: one bullet per endpoint, each a backticked METHOD /path. Delete this section when the feature has no HTTP API. -->
+- `seo about`
+- `seo about --json`
+- `seo about --bogus`
 
 ## 9. Technical considerations
 
@@ -82,3 +84,5 @@ Prints only the package name and the version strings. Runs in well under a secon
 | Date | Action | By | Note | Content hash |
 |------|--------|----|------|--------------|
 | 2026-11-25 | approve | sourav-ojha | Approve and run | sha256:e3807d2a2859a922d3393255e32b39084811e5be6be0436d1838ce5a4725a14e |
+| 2026-11-28 | reopen | sourav-ojha | Add CLI contract for the cli scenario kind bench | sha256:e3807d2a2859a922d3393255e32b39084811e5be6be0436d1838ce5a4725a14e |
+| 2026-11-28 | approve | sourav-ojha | Start the bench run | sha256:b5d30162a83b2000fca273a4b2c0f368e9dd014f7feb0d7a5da626e1fbe16222 |
