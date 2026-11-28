@@ -50,19 +50,14 @@
       "install",
       "--frozen-lockfile"
     ],
-    "start": [
-      "node",
-      "scripts/bench-server.mjs"
-    ],
-    "stop": null,
-    "base_url": "http://127.0.0.1:4173",
-    "ready": {
-      "url": "http://127.0.0.1:4173/health",
+    "cli": {
+      "command": [
+        "node",
+        "./node_modules/tsx/dist/cli.mjs",
+        "./src/cli.ts"
+      ],
       "timeout_s": 30
-    },
-    "logs_dir": ".bench-logs",
-    "seed": null,
-    "env_example": null
+    }
   },
   "tests": {
     "setup": [
