@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 import { Command } from 'commander';
+import { readFileSync } from 'node:fs';
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { stringify, parse } from 'yaml';
 import { siteConfigSchema, type SiteConfig } from './config/schema.js';
 import { discoverFromSitemaps } from './discovery/sitemap.js';
@@ -29,6 +31,26 @@ cli.command('init').description('Create a starter site configuration').action(as
   try { await readFile(path); console.error(`Configuration already exists: ${path}`); process.exitCode = 1; return; } catch {}
   await writeFile(path, stringify({ version: 1, site: { id: 'sizetune', name: 'SizeTune Staging', domain: 'https://sizetune-staging.subhamojha9.workers.dev/' }, discovery: { sitemap: { enabled: true, urls: ['https://sizetune-staging.subhamojha9.workers.dev/sitemap-index.xml'] }, maxPages: 50 }, storage: { type: 'local', path: '.seo-data' } }), { flag: 'wx' });
   console.log(`Created ${path}`);
+});
+cli.command('about').description('Print orchestrator name, version and Node.js runtime').option('--json', 'print as a JSON object').action((options: { json?: boolean }) => {
+  try {
+    let dir = dirname(fileURLToPath(import.meta.url));
+    let pkg: { name: string; version: string } | undefined;
+    for (;;) {
+      try { pkg = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')); break; }
+      catch (error) {
+        const parent = dirname(dir);
+        if (parent === dir) throw error;
+        dir = parent;
+      }
+    }
+    const info = { name: pkg!.name, version: pkg!.version, node: process.version };
+    if (options.json) console.log(JSON.stringify(info));
+    else for (const [key, value] of Object.entries(info)) console.log(`${key}: ${value}`);
+  } catch (error) {
+    console.error(`error: ${error instanceof Error ? error.message : String(error)}`);
+    process.exitCode = 1;
+  }
 });
 const config = cli.command('config');
 config.command('validate <file>').action(async (file: string) => {
