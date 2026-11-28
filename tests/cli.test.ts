@@ -1,4 +1,5 @@
-import { chmod, mkdtemp, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { chmod, cp, mkdtemp, mkdir, readdir, symlink, readFile, rm, writeFile } from 'node:fs/promises';
+import { readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -386,5 +387,43 @@ describe('CLI site commands', () => {
       buffer.flush();
       expect(lines).toEqual(['in-progress work...']);
     });
+  });
+});
+
+describe('CLI about command', () => {
+  const pkg = JSON.parse(readFileSync(resolve('package.json'), 'utf8')) as { name: string; version: string };
+
+  it('prints name, version and node runtime lines (AC-1)', async () => {
+    const result = await runInTemp('about');
+    expect(result.status).toBe(0);
+    expect(result.stdout.split('\n').filter(Boolean)).toEqual([
+      'name: seo-workflow-orchestrator',
+      'version: 0.1.0',
+      `node: ${process.version}`,
+    ]);
+  });
+
+  it('prints the same values as a JSON object with --json (AC-2)', async () => {
+    const result = await runInTemp('about', '--json');
+    expect(result.status).toBe(0);
+    expect(JSON.parse(result.stdout)).toEqual({ name: 'seo-workflow-orchestrator', version: pkg.version, node: process.version });
+  });
+
+  it('reads the version from package.json at run time (AC-3)', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'seo-about-'));
+    workdirs.push(root);
+    await cp(resolve('src'), join(root, 'src'), { recursive: true });
+    await symlink(resolve('node_modules'), join(root, 'node_modules'));
+    await writeFile(join(root, 'package.json'), JSON.stringify({ ...pkg, version: '9.8.7' }));
+    const result = spawnSync(process.execPath, [tsxPath, join(root, 'src', 'cli.ts'), 'about'], { cwd: root, encoding: 'utf8' });
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain('version: 9.8.7');
+  });
+
+  it('rejects unknown options without printing version lines (EC-1)', async () => {
+    const result = await runInTemp('about', '--bogus');
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain("unknown option '--bogus'");
+    expect(result.stdout).not.toContain('version:');
   });
 });
