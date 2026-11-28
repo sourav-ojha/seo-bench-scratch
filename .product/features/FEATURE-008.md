@@ -2,11 +2,11 @@
 type: feature-spec
 id: FEATURE-008
 title: About command prints version and runtime
-status: ready
+status: implemented
 origin: intake
 risk: low
 depends_on:
-delivery: none
+delivery: complete
 source_sha: none
 ---
 
@@ -86,3 +86,8 @@ Prints only the package name and the version strings. Runs in well under a secon
 | 2026-11-25 | approve | sourav-ojha | Approve and run | sha256:e3807d2a2859a922d3393255e32b39084811e5be6be0436d1838ce5a4725a14e |
 | 2026-11-28 | reopen | sourav-ojha | Add CLI contract for the cli scenario kind bench | sha256:e3807d2a2859a922d3393255e32b39084811e5be6be0436d1838ce5a4725a14e |
 | 2026-11-28 | approve | sourav-ojha | Start the bench run | sha256:b5d30162a83b2000fca273a4b2c0f368e9dd014f7feb0d7a5da626e1fbe16222 |
+
+## Delivery log
+| Date | Branch / PR | Delivered | Pending (code) | Pending (non-code) | Notes |
+|---|---|---|---|---|---|
+| 2026-11-28 | feat/feature-008-about-command-prints-version-and-runtime (commit 60d88cd) | AC-1, AC-2, AC-3 | none | none | ER-1 (unreadable package.json) implemented but not covered by an automated test; no opportunity, so no pi transition |
