@@ -1,0 +1,84 @@
+{
+  "version": 1,
+  "github": {
+    "account": "sourav-ojha",
+    "host": "github.com"
+  },
+  "base": "ui-bench",
+  "branch_prefix": "feat/",
+  "features_dir": ".product/features",
+  "protected_branches": [
+    "main",
+    "master",
+    "ui-bench"
+  ],
+  "merge": {
+    "mode": "squash",
+    "allow_tier3": true
+  },
+  "autonomy": {
+    "level": "L1"
+  },
+  "budgets": {
+    "feature": {
+      "tokens": 3000000,
+      "turns": 400,
+      "verify_tokens": 2000000
+    }
+  },
+  "checks": {
+    "required": [],
+    "ignored": [],
+    "allow_without_ci": true
+  },
+  "local_checks": [],
+  "limits": {
+    "max_fix_rounds": 2,
+    "max_failures": 2,
+    "ci_budget_s": 1800
+  },
+  "implementer_notes": "Vanilla JS single page in src/ui/ over the JSON API in src/. The unit tests are 'npm test'. UI-only features: change src/ui/ only.",
+  "app": {
+    "start": [
+      "node",
+      "src/server.mjs"
+    ],
+    "base_url": "http://127.0.0.1:47613",
+    "ready": {
+      "url": "http://127.0.0.1:47613/api/health",
+      "timeout_s": 20
+    },
+    "ui": {
+      "entry": "/"
+    }
+  },
+  "tests": {
+    "all": [
+      "npm",
+      "test"
+    ]
+  },
+  "readiness": {
+    "min_level": 4,
+    "max_age_days": 14
+  },
+  "verification": {
+    "required": true,
+    "scenario_approval": "auto",
+    "session_timeout_s": {
+      "builder": 1800,
+      "author": 900
+    },
+    "max_turns": {
+      "builder": 200,
+      "author": 40
+    },
+    "model": {
+      "builder": null,
+      "author": null
+    },
+    "test_globs": [
+      "tests/**/*.test.mjs"
+    ]
+  }
+}
